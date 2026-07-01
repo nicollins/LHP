@@ -15,15 +15,66 @@ defineProps<Props>();
 <template>
     <svg
         xmlns="http://www.w3.org/2000/svg"
-        viewBox="0 0 40 42"
+        viewBox="0 0 134 89"
         :class="className"
         v-bind="$attrs"
     >
+        <defs>
+            <linearGradient
+                id="lhp-mark-a"
+                gradientUnits="userSpaceOnUse"
+                x1="103.5903"
+                y1="13.1324"
+                x2="64.2186"
+                y2="66.595"
+                gradientTransform="matrix(1 0 -6.426497e-02 -1 17.9969 87.214)"
+            >
+                <stop offset="0" stop-color="#33A3DC" />
+                <stop offset="0.2711" stop-color="#35A6DE" />
+                <stop offset="0.5632" stop-color="#39AEE4" />
+                <stop offset="0.8641" stop-color="#41BDED" />
+                <stop offset="1" stop-color="#44C8F5" />
+            </linearGradient>
+            <linearGradient
+                id="lhp-mark-b"
+                gradientUnits="userSpaceOnUse"
+                x1="33.5874"
+                y1="70.0357"
+                x2="67.5363"
+                y2="22.9317"
+                gradientTransform="matrix(1 0 -6.426497e-02 -1 17.9969 87.214)"
+            >
+                <stop offset="0" stop-color="#FAA61A" />
+                <stop offset="0.0324" stop-color="#FAA31B" />
+                <stop offset="0.2933" stop-color="#F78D1E" />
+                <stop offset="0.5465" stop-color="#F47D20" />
+                <stop offset="0.7868" stop-color="#F37321" />
+                <stop offset="1" stop-color="#F37021" />
+            </linearGradient>
+            <linearGradient
+                id="lhp-mark-c"
+                gradientUnits="userSpaceOnUse"
+                x1="2.5548"
+                y1="48.0226"
+                x2="42.8265"
+                y2="18.8898"
+                gradientTransform="matrix(1 0 -6.426497e-02 -1 17.9969 87.214)"
+            >
+                <stop offset="0" stop-color="#BCD85F" />
+                <stop offset="1" stop-color="#40BA8D" />
+            </linearGradient>
+        </defs>
         <path
-            fill="currentColor"
-            fill-rule="evenodd"
-            clip-rule="evenodd"
-            d="M17.2 5.633 8.6.855 0 5.633v26.51l16.2 9 16.2-9v-8.442l7.6-4.223V9.856l-8.6-4.777-8.6 4.777V18.3l-5.6 3.111V5.633ZM38 18.301l-5.6 3.11v-6.157l5.6-3.11V18.3Zm-1.06-7.856-5.54 3.078-5.54-3.079 5.54-3.078 5.54 3.079ZM24.8 18.3v-6.157l5.6 3.111v6.158L24.8 18.3Zm-1 1.732 5.54 3.078-13.14 7.302-5.54-3.078 13.14-7.3v-.002Zm-16.2 7.89 7.6 4.222V38.3L2 30.966V7.92l5.6 3.111v16.892ZM8.6 9.3 3.06 6.222 8.6 3.143l5.54 3.08L8.6 9.3Zm21.8 15.51-13.2 7.334V38.3l13.2-7.334v-6.156ZM9.6 11.034l5.6-3.11v14.6l-5.6 3.11v-14.6Z"
+            fill="url(#lhp-mark-a)"
+            d="M133,74c-6.1-17.1-10.7-34.8-13.7-53.1l0,0C103.8,16.6,86,7.6,73.2,1.1c2.1,29.7,7.9,58.7,17.1,86.4C90.4,87.5,133,74,133,74z"
+        />
+        <path
+            fill="url(#lhp-mark-b)"
+            d="M71.8,23.1c-16.3-3.5-31.9-8.9-46.6-14.5l0,0C42,37.2,64.4,67.9,86.6,87.4l0,0C80.7,68.4,74.4,42.7,71.8,23.1z"
+        />
+        <path
+            fill="url(#lhp-mark-c)"
+            d="M42.6,42.8c-14-2-26.1-4.5-41.8-8.6l0,0C19.2,54,44.7,77.6,82.6,88.1l0,0C63.1,69.6,48.4,52.7,42.6,42.8L42.6,42.8z"
         />
     </svg>
 </template>

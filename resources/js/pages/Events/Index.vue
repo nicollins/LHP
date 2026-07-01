@@ -1,190 +1,152 @@
 <script setup lang="ts">
 import { Head, Link } from '@inertiajs/vue3';
-import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue';
-import { Badge } from '@/components/ui/badge';
+import { Loader2 } from '@lucide/vue';
+import { useIntersectionObserver } from '@vueuse/core';
+import { ref } from 'vue';
+import EventFilterBar from '@/components/events/EventFilterBar.vue';
+import StatusBadge from '@/components/events/StatusBadge.vue';
 import { Button } from '@/components/ui/button';
-
-interface EventRow {
-    id: string;
-    type: string;
-    status: string;
-    created_time: number | null;
-    user: { id: number; name: string } | null;
-}
+import { useEventFeed } from '@/composables/useEventFeed';
+import { formatDate, formatPrice, formatTime } from '@/lib/datetime';
+import type { EventFilters, FeedPage, FilterOptions } from '@/types/events';
 
 const props = defineProps<{
-    filters: { status: string | null; from: string };
-    statuses: string[];
+    filters: EventFilters;
+    options: FilterOptions;
+    initial: FeedPage;
 }>();
 
-const form = reactive({
-    status: props.filters.status ?? '',
-    from: props.filters.from ?? '',
-});
-
-const rows = ref<EventRow[]>([]);
-const page = ref(0);
-const lastPage = ref<number | null>(null);
-const total = ref<number | null>(null);
-const loadedBytes = ref(0);
-const loadedMs = ref(0);
-const loading = ref(false);
-const hasLoadedOnce = ref(false);
+const {
+    items,
+    meta,
+    filters,
+    loading,
+    failed,
+    hasMore,
+    loadMore,
+    applyFilters,
+    resetFilters,
+} = useEventFeed(props.initial, props.filters);
 
 const sentinel = ref<HTMLElement | null>(null);
-let observer: IntersectionObserver | null = null;
-
-const hasMore = computed(() => lastPage.value === null || page.value < lastPage.value);
-
-const loadedSize = computed(() => {
-    const kb = loadedBytes.value / 1024;
-    return kb < 1024 ? `${kb.toFixed(1)} KB` : `${(kb / 1024).toFixed(2)} MB`;
-});
-
-const loadedSeconds = computed(() => (loadedMs.value / 1000).toFixed(1));
-
-async function loadMore() {
-    if (loading.value || !hasMore.value) {
-        return;
-    }
-    loading.value = true;
-
-    const params = new URLSearchParams({ page: String(page.value + 1) });
-    if (form.status) params.set('status', form.status);
-    if (form.from) params.set('from', form.from);
-
-    try {
-        const response = await fetch(`/events/data?${params.toString()}`, {
-            headers: { Accept: 'application/json' },
-        });
-        const payload = await response.json();
-
-        rows.value.push(...payload.data);
-        page.value = payload.current_page;
-        lastPage.value = payload.last_page;
-        total.value = payload.total;
-        loadedBytes.value += payload.stats.bytes;
-        loadedMs.value += payload.stats.ms;
-        hasLoadedOnce.value = true;
-    } finally {
-        loading.value = false;
-    }
-}
-
-function applyFilters() {
-    rows.value = [];
-    page.value = 0;
-    lastPage.value = null;
-    total.value = null;
-    loadedBytes.value = 0;
-    loadedMs.value = 0;
-    hasLoadedOnce.value = false;
-    loadMore();
-}
-
-const statusVariant = (status: string) => {
-    switch (status) {
-        case 'published':
-            return 'default';
-        case 'cancelled':
-            return 'destructive';
-        case 'sold_out':
-            return 'secondary';
-        default:
-            return 'outline';
-    }
-};
-
-onMounted(() => {
-    observer = new IntersectionObserver(
-        (entries) => {
-            if (entries[0]?.isIntersecting) {
-                loadMore();
-            }
-        },
-        { rootMargin: '400px' },
-    );
-    if (sentinel.value) {
-        observer.observe(sentinel.value);
-    }
-    loadMore();
-});
-
-onBeforeUnmount(() => observer?.disconnect());
+useIntersectionObserver(
+    sentinel,
+    ([entry]) => {
+        if (entry?.isIntersecting) {
+            loadMore();
+        }
+    },
+    { rootMargin: '500px' },
+);
 </script>
 
 <template>
     <Head title="Events" />
 
-    <div class="flex flex-col gap-4 p-4">
-        <div>
-            <h1 class="text-xl font-semibold">Events</h1>
-            <p class="text-sm text-muted-foreground">
-                {{ total !== null ? `${total.toLocaleString()} total events` : '—' }}
-            </p>
+    <div class="mx-auto flex w-full max-w-6xl flex-col gap-4 p-4 sm:p-6">
+        <div class="flex items-end justify-between gap-4">
+            <div>
+                <h1 class="text-xl font-semibold">Events</h1>
+                <p class="text-sm text-muted-foreground">
+                    {{ meta.total.toLocaleString() }} events · compact view
+                </p>
+            </div>
+            <div class="flex gap-2">
+                <Button as-child variant="outline" size="sm">
+                    <Link href="/events-visual-1">Gallery</Link>
+                </Button>
+                <Button as-child variant="outline" size="sm">
+                    <Link href="/events-visual-2">Timeline</Link>
+                </Button>
+            </div>
         </div>
 
-        <form class="flex flex-wrap items-end gap-3" @submit.prevent>
-            <div class="flex flex-col gap-1">
-                <label class="text-xs text-muted-foreground" for="status">Status</label>
-                <select
-                    id="status"
-                    v-model="form.status"
-                    class="h-9 rounded-md border border-input bg-background px-3 text-sm"
-                >
-                    <option value="">All</option>
-                    <option v-for="s in statuses" :key="s" :value="s">{{ s }}</option>
-                </select>
-            </div>
-            <div class="flex flex-col gap-1">
-                <label class="text-xs text-muted-foreground" for="from">From</label>
-                <input
-                    id="from"
-                    v-model="form.from"
-                    type="date"
-                    class="h-9 rounded-md border border-input bg-background px-3 text-sm"
-                />
-            </div>
-            <Button type="button" @click.prevent="aplyFilters">Filter</Button>
-        </form>
+        <EventFilterBar
+            v-model:filters="filters"
+            :options="options"
+            :total="meta.total"
+            @apply="applyFilters"
+            @reset="resetFilters"
+        />
 
-        <div class="overflow-x-auto rounded-lg border">
+        <div
+            v-if="failed"
+            class="rounded-lg border border-destructive/40 bg-destructive/10 p-4 text-sm text-destructive"
+        >
+            Something went wrong loading events.
+        </div>
+
+        <div class="overflow-x-auto rounded-xl border">
             <table class="w-full text-sm">
                 <thead class="border-b bg-muted/50 text-left">
                     <tr>
-                        <th class="px-3 py-2 font-medium">ID</th>
-                        <th class="px-3 py-2 font-medium">Type</th>
-                        <th class="px-3 py-2 font-medium">Status</th>
-                        <th class="px-3 py-2 font-medium">User</th>
-                        <th class="px-3 py-2 font-medium">Time</th>
-                        <th class="px-3 py-2"></th>
+                        <th class="px-4 py-2.5 font-medium">Event</th>
+                        <th class="px-4 py-2.5 font-medium">Category</th>
+                        <th class="px-4 py-2.5 font-medium">Location</th>
+                        <th class="px-4 py-2.5 font-medium">Date</th>
+                        <th class="px-4 py-2.5 font-medium">Status</th>
+                        <th class="px-4 py-2.5 text-right font-medium">
+                            Price
+                        </th>
                     </tr>
                 </thead>
                 <tbody>
-                    <tr v-for="event in rows" :key="event.id" class="border-b last:border-0">
-                        <td class="px-3 py-2 font-mono text-xs">{{ event.id }}</td>
-                        <td class="px-3 py-2">{{ event.type }}</td>
-                        <td class="px-3 py-2">
-                            <Badge :variant="statusVariant(event.status)">{{ event.status }}</Badge>
+                    <tr
+                        v-for="event in items"
+                        :key="event.id"
+                        class="border-b transition-colors last:border-0 hover:bg-muted/40"
+                    >
+                        <td class="px-4 py-2.5">
+                            <Link
+                                :href="`/events/${event.id}`"
+                                class="font-medium text-primary hover:underline"
+                            >
+                                {{ event.title }}
+                            </Link>
                         </td>
-                        <td class="px-3 py-2">{{ event.user?.name ?? '—' }}</td>
-                        <td class="px-3 py-2 font-mono text-xs">{{ event.created_time }}</td>
-                        <td class="px-3 py-2 text-right">
-                            <Link :href="`/events/${event.id}`" class="text-primary hover:underline">View</Link>
+                        <td class="px-4 py-2.5 capitalize">{{ event.type }}</td>
+                        <td class="px-4 py-2.5">
+                            {{ event.location?.label ?? '—' }}
+                        </td>
+                        <td class="px-4 py-2.5 whitespace-nowrap">
+                            {{ formatDate(event.starts_at) }} ·
+                            {{ formatTime(event.starts_at) }}
+                        </td>
+                        <td class="px-4 py-2.5">
+                            <StatusBadge :status="event.status" />
+                        </td>
+                        <td class="px-4 py-2.5 text-right">
+                            {{
+                                formatPrice(event.price, event.currency) || '—'
+                            }}
                         </td>
                     </tr>
-                    <tr v-if="!loading && hasLoadedOnce && rows.length === 0">
-                        <td colspan="6" class="px-3 py-8 text-center text-muted-foreground">No events found.</td>
+                    <tr v-if="!loading && items.length === 0">
+                        <td
+                            colspan="6"
+                            class="px-4 py-10 text-center text-muted-foreground"
+                        >
+                            No events found.
+                        </td>
                     </tr>
                 </tbody>
             </table>
         </div>
 
-        <div ref="sentinel"></div>
+        <div ref="sentinel" class="h-px"></div>
 
-        <div class="py-2 text-sm text-gray-400">
-            <span v-if="loading">loading...</span>
-            <span v-else-if="hasLoadedOnce">Loaded {{ loadedSize }} in {{ loadedSeconds }}s</span>
+        <div
+            v-if="loading"
+            class="flex items-center justify-center gap-2 py-4 text-sm text-muted-foreground"
+        >
+            <Loader2 class="size-4 animate-spin" />
+            Loading…
         </div>
+        <p
+            v-else-if="!hasMore && items.length"
+            class="py-2 text-center text-sm text-muted-foreground"
+        >
+            End of results.
+        </p>
     </div>
 </template>

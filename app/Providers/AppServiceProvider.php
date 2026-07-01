@@ -2,6 +2,10 @@
 
 namespace App\Providers;
 
+use App\Contracts\EventImageResolver;
+use App\Contracts\LocationResolver;
+use App\Support\Geo\NearestCityLocationResolver;
+use App\Support\Images\CategoryEventImageResolver;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
@@ -15,7 +19,8 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        $this->app->singleton(LocationResolver::class, NearestCityLocationResolver::class);
+        $this->app->singleton(EventImageResolver::class, CategoryEventImageResolver::class);
     }
 
     /**
